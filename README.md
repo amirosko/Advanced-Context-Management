@@ -235,6 +235,92 @@ curl -fsSL https://raw.githubusercontent.com/amirosko/Advanced-Context-Managemen
 
 ---
 
+## Example: What /research Produces
+
+When you run `/research` on a real codebase, it generates an architecture report with dependency maps, data flows, and technology annotations. Here's an example of the kind of diagram it produces when pointed at a **professional algorithmic trading platform** — a distributed system with six core services:
+
+```mermaid
+graph TB
+    MD["Market Data Feed Handler\n─────────────────────\nC++ 20, Aeron 1.44\nITCH 5.0 Protocol Parser\nMulticast UDP, Kernel Bypass DPDK\nBare Metal, Aerospike 7.0 Cache\nSub-microsecond Latency"]
+
+    TS["Trading System / Alpha Engine\n─────────────────────\nC++ 23, Python 3.12\nQuantLib 1.34, PyTorch 2.3\nCustom Signal Engine\nBare Metal, NUMA-Pinned CPUs\n~2 Microsecond Latency"]
+
+    OE["Order Entry / OMS\n─────────────────────\nJava 21 LTS, ZGC\nQuickFIX/J 2.3, LMAX Disruptor\nChronicle Queue 5.25\nK8s Deployment: 3 Replicas\n~5 Microsecond Latency"]
+
+    NQ["NASDAQ Exchange\n─────────────────────\nOUCH 5.0 Order Entry\nITCH 5.0 Market Data\nFIX 4.4 Drop Copy\nColo: Equinix NY5"]
+
+    BP["Bookings and Positions\n─────────────────────\nJava 21, Spring Boot 3.3\nApache Kafka 3.7\nPostgreSQL 16, kdb+ 4.1\nRedis 7.2 Position Cache\nK8s StatefulSet"]
+
+    RG["Regulator / FINRA\n─────────────────────\nPython 3.12, Go 1.22\nCAT Reporter, Kafka 3.7\nElasticsearch 8.13 Audit\nK8s CronJob, S3 Archive"]
+
+    NQ -->|"ITCH 5.0\nUDP Multicast"| MD
+    MD -->|"Normalized Ticks\nAeron IPC"| TS
+    TS -->|"New Order Single\nFIX 4.4"| OE
+    OE -->|"OUCH 5.0\nTCP Direct"| NQ
+    NQ -->|"Execution Reports\nDrop Copy FIX 4.4"| OE
+    OE -->|"Fills + Executions\nKafka Events"| BP
+    BP -->|"Position Updates\nRedis Pub/Sub"| TS
+    BP -->|"CAT/OATS Reports\nKafka to S3"| RG
+
+    style NQ fill:#90EE90,stroke:#2d6a2d,color:#000
+    style RG fill:#90EE90,stroke:#2d6a2d,color:#000
+    style TS fill:#FFD699,stroke:#b8860b,color:#000
+    style MD fill:#87CEEB,stroke:#4682B4,color:#000
+    style OE fill:#87CEEB,stroke:#4682B4,color:#000
+    style BP fill:#87CEEB,stroke:#4682B4,color:#000
+```
+
+**Color legend:**
+- **Orange** — Trading System (strategy/decision engine, user-facing)
+- **Blue** — Internal services (market data, order management, bookings)
+- **Green** — External systems (exchange, regulator)
+
+### What the research skill captures
+
+The `/research` skill automatically maps:
+
+| Discovery | Example from this system |
+|-----------|------------------------|
+| **Languages and versions** | C++ 23 for hot path, Java 21 for middleware, Python 3.12 for reporting |
+| **Protocols and wire formats** | FIX 4.4, OUCH 5.0, ITCH 5.0, Kafka, Redis Pub/Sub |
+| **Infrastructure** | Bare metal for latency-critical, K8s for scalable services |
+| **Data flows** | NASDAQ to Market Data to Trading to Order Entry — full order lifecycle |
+| **Latency profiles** | Sub-microsecond (market data) to milliseconds (regulatory batch) |
+| **Storage layers** | Aerospike (tick cache), PostgreSQL (bookings), kdb+ (time-series), S3 (archive) |
+
+### Why these technology choices are realistic
+
+```
+  LATENCY HIERARCHY IN PRODUCTION ALGO TRADING
+  ═════════════════════════════════════════════
+
+  Component              Language    Why
+  ────────────────────   ─────────   ──────────────────────────────────
+  Market Data Handler    C++ 20      ITCH parsing at wire speed,
+                                     kernel bypass via DPDK, zero-copy
+                                     buffers, sub-microsecond required
+
+  Trading Engine         C++ 23      Signal generation must beat the
+                         + Python    market. C++ for execution, Python
+                                     for strategy research and ML models
+
+  Order Entry / OMS      Java 21     FIX protocol ecosystem is Java-
+                                     native. ZGC gives sub-ms pauses.
+                                     LMAX Disruptor for lock-free queues
+
+  Bookings/Positions     Java 21     Event-driven with Kafka. kdb+ for
+                                     time-series analytics. Not latency-
+                                     critical — correctness matters more
+
+  Regulatory Reporter    Python/Go   Batch processing, not real-time.
+                                     Go for high-throughput event
+                                     consumption, Python for report gen
+```
+
+> **This is example output, not a real codebase scan.** It illustrates the kind of architecture diagram, technology annotation, and data flow mapping that `/research` generates automatically by exploring your actual source code, configs, and deployment manifests.
+
+---
+
 ## The Science: Why Context Size Affects Performance
 
 Modern LLMs use **transformer attention** — a mechanism where every token computes relationships with every other token:
