@@ -13,7 +13,7 @@
 ```
 
 <p align="center">
-  <img src="docs/images/context-management-overview.png" alt="Why Context Management Matters: The Attention Mechanism" width="800">
+  <img src="docs/images/context-management-diagram.svg" alt="Why Context Management Matters: The Attention Mechanism" width="800">
 </p>
 
 ---
