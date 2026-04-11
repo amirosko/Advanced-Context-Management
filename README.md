@@ -2,6 +2,16 @@
 
 **Four skills for Claude Code that keep your AI in the "smart zone" — backed by how attention mechanisms actually work.**
 
+```
+    ╔══════════════════════════════════════════════════════════════╗
+    ║          ADVANCED CONTEXT MANAGEMENT TOOLKIT                ║
+    ║                                                              ║
+    ║   Research  ──>  Plan  ──>  Implement  ──>  Validate        ║
+    ║                                                              ║
+    ║   Context-efficient workflows for AI coding agents           ║
+    ╚══════════════════════════════════════════════════════════════╝
+```
+
 <p align="center">
   <img src="docs/images/context-management-overview.png" alt="Why Context Management Matters: The Attention Mechanism" width="800">
 </p>
@@ -31,6 +41,51 @@ Performance
 - **"Lost in the Middle" effect** — [Stanford research](https://arxiv.org/abs/2307.03172) found up to **30% accuracy drop** for information buried in the middle of long contexts
 - **The juggling analogy** — A juggler with 3 balls is precise. Hand them 20 and everything drops
 
+At the heart of every large language model is the **self-attention mechanism**. For a context window of length `n`, attention has:
+
+- **Time complexity: O(n^2)** — every token attends to every other token
+- **Space complexity: O(n^2)** — the attention matrix stores n x n scores
+
+```
+  THE ATTENTION BOTTLENECK
+  ════════════════════════
+
+  Context Length (n)    Attention Operations (n^2)
+  ──────────────────    ──────────────────────────
+       1,000                    1,000,000
+       10,000                 100,000,000
+      100,000              10,000,000,000
+      200,000              40,000,000,000
+
+  ┌─────────────────────────────────────────────────┐
+  │                                                   │
+  │  Operations                                       │
+  │  ▲                                                │
+  │  │                                    ╱           │
+  │  │                                  ╱             │
+  │  │                                ╱               │
+  │  │                             ╱                  │
+  │  │                          ╱                     │
+  │  │                       ╱                        │
+  │  │                   ╱                            │
+  │  │               ╱                                │
+  │  │          ╱╱                                    │
+  │  │     ╱╱                                         │
+  │  │ ╱╱                                             │
+  │  └────────────────────────────────────▶           │
+  │                               Context Length      │
+  │                                                   │
+  │   Attention grows QUADRATICALLY with context.     │
+  │   Doubling context = 4x the compute cost.         │
+  └─────────────────────────────────────────────────┘
+```
+
+This means **what you put in the context window matters enormously**. Every irrelevant token:
+- Wastes compute on attention calculations that produce noise
+- Dilutes the signal-to-noise ratio for the model's reasoning
+- Competes with relevant information for attention weight
+- Increases latency and cost proportional to n^2
+
 > Think of the context window like working memory. You can hold ~7 things in mind effectively. Ask someone to track 50 requirements, 30 files, and 200 functions simultaneously — quality plummets.
 
 ---
@@ -50,6 +105,52 @@ flowchart LR
 ```
 
 Each phase produces a **~200-line document** that carries forward only what matters. Instead of re-reading 2,000+ lines of code, the next phase reads a 200-line spec — **10-100x more leverage** from your context window.
+
+```
+  THE PIPELINE
+  ════════════
+
+  ┌──────────┐     ┌──────────┐     ┌───────────┐     ┌──────────┐
+  │          │     │          │     │           │     │          │
+  │ RESEARCH │────▶│   PLAN   │────▶│ IMPLEMENT │────▶│ VALIDATE │
+  │          │     │          │     │           │     │          │
+  └──────────┘     └──────────┘     └───────────┘     └──────────┘
+       │                │                 │                 │
+       ▼                ▼                 ▼                 ▼
+  docs/research/   docs/plans/     [code changes]   docs/validations/
+
+  Each stage produces COMPRESSED ARTIFACTS that the next
+  stage consumes — not raw exploration, but distilled context.
+```
+
+### The Context Efficiency Model
+
+The key insight: **exploration is expensive, but its output is cheap**.
+
+```
+  CONTEXT USAGE PER PHASE
+  ════════════════════════
+
+  ┌─ Research ──────────────────────────────────────────────┐
+  │                                                          │
+  │  Main Agent          Sub-Agent 1      Sub-Agent 2        │
+  │  ┌─────────┐        ┌─────────┐      ┌─────────┐       │
+  │  │ Question │───────▶│ Explore │      │ Explore │       │
+  │  │         │        │ Area A  │      │ Area B  │       │
+  │  │         │        │         │      │         │       │
+  │  │         │◀─ ─ ─ ─│ Summary │      │ Summary │       │
+  │  │         │◀─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─│         │       │
+  │  │ Synth-  │        └─────────┘      └─────────┘       │
+  │  │  esize  │         (discarded)      (discarded)       │
+  │  │         │                                             │
+  │  │ Report  │  Only the SUMMARIES enter main context.    │
+  │  └─────────┘  Sub-agent contexts are DISCARDED.         │
+  │                                                          │
+  └──────────────────────────────────────────────────────────┘
+
+  Result: A 50-file exploration compresses to a 1-page report.
+  The main context never held 50 files — just the findings.
+```
 
 ---
 
@@ -134,6 +235,92 @@ curl -fsSL https://raw.githubusercontent.com/amirosko/Advanced-Context-Managemen
 
 ---
 
+## Example: What /research Produces
+
+When you run `/research` on a real codebase, it generates an architecture report with dependency maps, data flows, and technology annotations. Here's an example of the kind of diagram it produces when pointed at a **professional algorithmic trading platform** — a distributed system with six core services:
+
+```mermaid
+graph TB
+    MD["Market Data Feed Handler\n─────────────────────\nC++ 20, Aeron 1.44\nITCH 5.0 Protocol Parser\nMulticast UDP, Kernel Bypass DPDK\nBare Metal, Aerospike 7.0 Cache\nSub-microsecond Latency"]
+
+    TS["Trading System / Alpha Engine\n─────────────────────\nC++ 23, Python 3.12\nQuantLib 1.34, PyTorch 2.3\nCustom Signal Engine\nBare Metal, NUMA-Pinned CPUs\n~2 Microsecond Latency"]
+
+    OE["Order Entry / OMS\n─────────────────────\nJava 21 LTS, ZGC\nQuickFIX/J 2.3, LMAX Disruptor\nChronicle Queue 5.25\nK8s Deployment: 3 Replicas\n~5 Microsecond Latency"]
+
+    NQ["NASDAQ Exchange\n─────────────────────\nOUCH 5.0 Order Entry\nITCH 5.0 Market Data\nFIX 4.4 Drop Copy\nColo: Equinix NY5"]
+
+    BP["Bookings and Positions\n─────────────────────\nJava 21, Spring Boot 3.3\nApache Kafka 3.7\nPostgreSQL 16, kdb+ 4.1\nRedis 7.2 Position Cache\nK8s StatefulSet"]
+
+    RG["Regulator / FINRA\n─────────────────────\nPython 3.12, Go 1.22\nCAT Reporter, Kafka 3.7\nElasticsearch 8.13 Audit\nK8s CronJob, S3 Archive"]
+
+    NQ -->|"ITCH 5.0\nUDP Multicast"| MD
+    MD -->|"Normalized Ticks\nAeron IPC"| TS
+    TS -->|"New Order Single\nFIX 4.4"| OE
+    OE -->|"OUCH 5.0\nTCP Direct"| NQ
+    NQ -->|"Execution Reports\nDrop Copy FIX 4.4"| OE
+    OE -->|"Fills + Executions\nKafka Events"| BP
+    BP -->|"Position Updates\nRedis Pub/Sub"| TS
+    BP -->|"CAT/OATS Reports\nKafka to S3"| RG
+
+    style NQ fill:#90EE90,stroke:#2d6a2d,color:#000
+    style RG fill:#90EE90,stroke:#2d6a2d,color:#000
+    style TS fill:#FFD699,stroke:#b8860b,color:#000
+    style MD fill:#87CEEB,stroke:#4682B4,color:#000
+    style OE fill:#87CEEB,stroke:#4682B4,color:#000
+    style BP fill:#87CEEB,stroke:#4682B4,color:#000
+```
+
+**Color legend:**
+- **Orange** — Trading System (strategy/decision engine, user-facing)
+- **Blue** — Internal services (market data, order management, bookings)
+- **Green** — External systems (exchange, regulator)
+
+### What the research skill captures
+
+The `/research` skill automatically maps:
+
+| Discovery | Example from this system |
+|-----------|------------------------|
+| **Languages and versions** | C++ 23 for hot path, Java 21 for middleware, Python 3.12 for reporting |
+| **Protocols and wire formats** | FIX 4.4, OUCH 5.0, ITCH 5.0, Kafka, Redis Pub/Sub |
+| **Infrastructure** | Bare metal for latency-critical, K8s for scalable services |
+| **Data flows** | NASDAQ to Market Data to Trading to Order Entry — full order lifecycle |
+| **Latency profiles** | Sub-microsecond (market data) to milliseconds (regulatory batch) |
+| **Storage layers** | Aerospike (tick cache), PostgreSQL (bookings), kdb+ (time-series), S3 (archive) |
+
+### Why these technology choices are realistic
+
+```
+  LATENCY HIERARCHY IN PRODUCTION ALGO TRADING
+  ═════════════════════════════════════════════
+
+  Component              Language    Why
+  ────────────────────   ─────────   ──────────────────────────────────
+  Market Data Handler    C++ 20      ITCH parsing at wire speed,
+                                     kernel bypass via DPDK, zero-copy
+                                     buffers, sub-microsecond required
+
+  Trading Engine         C++ 23      Signal generation must beat the
+                         + Python    market. C++ for execution, Python
+                                     for strategy research and ML models
+
+  Order Entry / OMS      Java 21     FIX protocol ecosystem is Java-
+                                     native. ZGC gives sub-ms pauses.
+                                     LMAX Disruptor for lock-free queues
+
+  Bookings/Positions     Java 21     Event-driven with Kafka. kdb+ for
+                                     time-series analytics. Not latency-
+                                     critical — correctness matters more
+
+  Regulatory Reporter    Python/Go   Batch processing, not real-time.
+                                     Go for high-throughput event
+                                     consumption, Python for report gen
+```
+
+> **This is example output, not a real codebase scan.** It illustrates the kind of architecture diagram, technology annotation, and data flow mapping that `/research` generates automatically by exploring your actual source code, configs, and deployment manifests.
+
+---
+
 ## The Science: Why Context Size Affects Performance
 
 Modern LLMs use **transformer attention** — a mechanism where every token computes relationships with every other token:
@@ -161,6 +348,60 @@ As context grows:
 3. **Interference** — Irrelevant context actively interferes with retrieving relevant information
 
 **The result:** a model given exactly the right information outperforms one given "everything just in case."
+
+```
+  SELF-ATTENTION: EVERY TOKEN TALKS TO EVERY TOKEN
+  ═════════════════════════════════════════════════
+
+  Given input tokens: [The] [cat] [sat] [on] [the] [mat]
+
+  The attention matrix computes ALL pairwise relationships:
+
+            The   cat   sat    on   the   mat
+    The   [ 0.1   0.3   0.1   0.0  0.4   0.1 ]
+    cat   [ 0.1   0.2   0.3   0.1  0.0   0.3 ]
+    sat   [ 0.0   0.2   0.1   0.3  0.1   0.3 ]
+    on    [ 0.1   0.0   0.2   0.1  0.3   0.3 ]
+    the   [ 0.3   0.1   0.1   0.2  0.1   0.2 ]
+    mat   [ 0.0   0.3   0.2   0.2  0.1   0.2 ]
+
+  For n=6 tokens: 36 attention scores computed (6^2)
+  For n=200,000 tokens: 40,000,000,000 scores (200k^2)
+
+  Each score = "How much should token_i attend to token_j?"
+
+  IRRELEVANT TOKENS DON'T JUST WASTE SPACE — THEY ACTIVELY
+  COMPETE FOR ATTENTION WEIGHT WITH RELEVANT TOKENS.
+```
+
+```
+  WHY CONTEXT ENGINEERING > BIGGER CONTEXT WINDOWS
+  ═════════════════════════════════════════════════
+
+  Scenario: Debugging a function that calls 3 other functions.
+
+  ┌─ Naive approach ─────────────────────────────────┐
+  │                                                    │
+  │  Load ENTIRE codebase into context (50k tokens)   │
+  │                                                    │
+  │  Attention cost: 50,000^2 = 2.5 BILLION ops       │
+  │  Signal-to-noise: ~0.1% (50 relevant lines /      │
+  │                          50,000 total lines)       │
+  │  Result: Slow, expensive, model gets confused      │
+  └────────────────────────────────────────────────────┘
+
+  ┌─ Context-engineered approach ────────────────────┐
+  │                                                    │
+  │  Load: target function + 3 callees + types (2k)   │
+  │                                                    │
+  │  Attention cost: 2,000^2 = 4 MILLION ops           │
+  │  Signal-to-noise: ~80% (mostly relevant code)      │
+  │  Result: Fast, cheap, model reasons clearly        │
+  │                                                    │
+  │  625x fewer attention operations                   │
+  │  800x better signal-to-noise ratio                 │
+  └────────────────────────────────────────────────────┘
+```
 
 ### The "Lost in the Middle" Effect
 
@@ -216,6 +457,65 @@ graph TD
     R4 -->|"/clear"| P1
     P4 -->|"/clear"| I1
     I4 -->|"/clear"| V1
+```
+
+### Phase Details
+
+```
+  ┌─────────────────────────────────────────────────────────┐
+  │ 1. RESEARCH (/research)                                  │
+  │                                                          │
+  │    Input:  A question about the codebase                 │
+  │    Process:                                               │
+  │      - Parallel sub-agents explore different areas       │
+  │      - Architecture mapped via Mermaid diagrams          │
+  │      - Data flows traced end-to-end                      │
+  │    Output: Structured report with diagrams + file refs   │
+  │                                                          │
+  │    Context cost: LOW (sub-agents do the heavy lifting)   │
+  └─────────────────────────────────────────────────────────┘
+                            │
+                            ▼
+  ┌─────────────────────────────────────────────────────────┐
+  │ 2. PLAN (/plan)                                          │
+  │                                                          │
+  │    Input:  Task description + research findings          │
+  │    Process:                                               │
+  │      - Analyze affected areas and dependencies           │
+  │      - Present 2-3 design options with trade-offs        │
+  │      - Collaborate on approach before detailing          │
+  │    Output: Phased plan with success criteria             │
+  │                                                          │
+  │    Context cost: MEDIUM (reads research, writes plan)    │
+  └─────────────────────────────────────────────────────────┘
+                            │
+                            ▼
+  ┌─────────────────────────────────────────────────────────┐
+  │ 3. IMPLEMENT (/implement)                                │
+  │                                                          │
+  │    Input:  Approved plan document                        │
+  │    Process:                                               │
+  │      - Execute phase by phase                            │
+  │      - Verify after each phase                           │
+  │      - Pause for manual checks                           │
+  │    Output: Code changes + updated plan checkboxes        │
+  │                                                          │
+  │    Context cost: VARIES (plan is the compressed guide)   │
+  └─────────────────────────────────────────────────────────┘
+                            │
+                            ▼
+  ┌─────────────────────────────────────────────────────────┐
+  │ 4. VALIDATE (/validate)                                  │
+  │                                                          │
+  │    Input:  Plan + git diff of changes                    │
+  │    Process:                                               │
+  │      - Parallel verification of structure, tests, integ  │
+  │      - Run all automated success criteria                │
+  │      - Generate validation report                        │
+  │    Output: Pass/fail report with findings                │
+  │                                                          │
+  │    Context cost: LOW (parallel sub-agents verify)        │
+  └─────────────────────────────────────────────────────────┘
 ```
 
 ---
