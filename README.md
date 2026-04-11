@@ -2,6 +2,16 @@
 
 **Four skills for Claude Code that keep your AI in the "smart zone" — backed by how attention mechanisms actually work.**
 
+```
+    ╔══════════════════════════════════════════════════════════════╗
+    ║          ADVANCED CONTEXT MANAGEMENT TOOLKIT                ║
+    ║                                                              ║
+    ║   Research  ──>  Plan  ──>  Implement  ──>  Validate        ║
+    ║                                                              ║
+    ║   Context-efficient workflows for AI coding agents           ║
+    ╚══════════════════════════════════════════════════════════════╝
+```
+
 <p align="center">
   <img src="docs/images/context-management-overview.png" alt="Why Context Management Matters: The Attention Mechanism" width="800">
 </p>
@@ -31,6 +41,51 @@ Performance
 - **"Lost in the Middle" effect** — [Stanford research](https://arxiv.org/abs/2307.03172) found up to **30% accuracy drop** for information buried in the middle of long contexts
 - **The juggling analogy** — A juggler with 3 balls is precise. Hand them 20 and everything drops
 
+At the heart of every large language model is the **self-attention mechanism**. For a context window of length `n`, attention has:
+
+- **Time complexity: O(n^2)** — every token attends to every other token
+- **Space complexity: O(n^2)** — the attention matrix stores n x n scores
+
+```
+  THE ATTENTION BOTTLENECK
+  ════════════════════════
+
+  Context Length (n)    Attention Operations (n^2)
+  ──────────────────    ──────────────────────────
+       1,000                    1,000,000
+       10,000                 100,000,000
+      100,000              10,000,000,000
+      200,000              40,000,000,000
+
+  ┌─────────────────────────────────────────────────┐
+  │                                                   │
+  │  Operations                                       │
+  │  ▲                                                │
+  │  │                                    ╱           │
+  │  │                                  ╱             │
+  │  │                                ╱               │
+  │  │                             ╱                  │
+  │  │                          ╱                     │
+  │  │                       ╱                        │
+  │  │                   ╱                            │
+  │  │               ╱                                │
+  │  │          ╱╱                                    │
+  │  │     ╱╱                                         │
+  │  │ ╱╱                                             │
+  │  └────────────────────────────────────▶           │
+  │                               Context Length      │
+  │                                                   │
+  │   Attention grows QUADRATICALLY with context.     │
+  │   Doubling context = 4x the compute cost.         │
+  └─────────────────────────────────────────────────┘
+```
+
+This means **what you put in the context window matters enormously**. Every irrelevant token:
+- Wastes compute on attention calculations that produce noise
+- Dilutes the signal-to-noise ratio for the model's reasoning
+- Competes with relevant information for attention weight
+- Increases latency and cost proportional to n^2
+
 > Think of the context window like working memory. You can hold ~7 things in mind effectively. Ask someone to track 50 requirements, 30 files, and 200 functions simultaneously — quality plummets.
 
 ---
@@ -50,6 +105,52 @@ flowchart LR
 ```
 
 Each phase produces a **~200-line document** that carries forward only what matters. Instead of re-reading 2,000+ lines of code, the next phase reads a 200-line spec — **10-100x more leverage** from your context window.
+
+```
+  THE PIPELINE
+  ════════════
+
+  ┌──────────┐     ┌──────────┐     ┌───────────┐     ┌──────────┐
+  │          │     │          │     │           │     │          │
+  │ RESEARCH │────▶│   PLAN   │────▶│ IMPLEMENT │────▶│ VALIDATE │
+  │          │     │          │     │           │     │          │
+  └──────────┘     └──────────┘     └───────────┘     └──────────┘
+       │                │                 │                 │
+       ▼                ▼                 ▼                 ▼
+  docs/research/   docs/plans/     [code changes]   docs/validations/
+
+  Each stage produces COMPRESSED ARTIFACTS that the next
+  stage consumes — not raw exploration, but distilled context.
+```
+
+### The Context Efficiency Model
+
+The key insight: **exploration is expensive, but its output is cheap**.
+
+```
+  CONTEXT USAGE PER PHASE
+  ════════════════════════
+
+  ┌─ Research ──────────────────────────────────────────────┐
+  │                                                          │
+  │  Main Agent          Sub-Agent 1      Sub-Agent 2        │
+  │  ┌─────────┐        ┌─────────┐      ┌─────────┐       │
+  │  │ Question │───────▶│ Explore │      │ Explore │       │
+  │  │         │        │ Area A  │      │ Area B  │       │
+  │  │         │        │         │      │         │       │
+  │  │         │◀─ ─ ─ ─│ Summary │      │ Summary │       │
+  │  │         │◀─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─│         │       │
+  │  │ Synth-  │        └─────────┘      └─────────┘       │
+  │  │  esize  │         (discarded)      (discarded)       │
+  │  │         │                                             │
+  │  │ Report  │  Only the SUMMARIES enter main context.    │
+  │  └─────────┘  Sub-agent contexts are DISCARDED.         │
+  │                                                          │
+  └──────────────────────────────────────────────────────────┘
+
+  Result: A 50-file exploration compresses to a 1-page report.
+  The main context never held 50 files — just the findings.
+```
 
 ---
 
@@ -162,6 +263,60 @@ As context grows:
 
 **The result:** a model given exactly the right information outperforms one given "everything just in case."
 
+```
+  SELF-ATTENTION: EVERY TOKEN TALKS TO EVERY TOKEN
+  ═════════════════════════════════════════════════
+
+  Given input tokens: [The] [cat] [sat] [on] [the] [mat]
+
+  The attention matrix computes ALL pairwise relationships:
+
+            The   cat   sat    on   the   mat
+    The   [ 0.1   0.3   0.1   0.0  0.4   0.1 ]
+    cat   [ 0.1   0.2   0.3   0.1  0.0   0.3 ]
+    sat   [ 0.0   0.2   0.1   0.3  0.1   0.3 ]
+    on    [ 0.1   0.0   0.2   0.1  0.3   0.3 ]
+    the   [ 0.3   0.1   0.1   0.2  0.1   0.2 ]
+    mat   [ 0.0   0.3   0.2   0.2  0.1   0.2 ]
+
+  For n=6 tokens: 36 attention scores computed (6^2)
+  For n=200,000 tokens: 40,000,000,000 scores (200k^2)
+
+  Each score = "How much should token_i attend to token_j?"
+
+  IRRELEVANT TOKENS DON'T JUST WASTE SPACE — THEY ACTIVELY
+  COMPETE FOR ATTENTION WEIGHT WITH RELEVANT TOKENS.
+```
+
+```
+  WHY CONTEXT ENGINEERING > BIGGER CONTEXT WINDOWS
+  ═════════════════════════════════════════════════
+
+  Scenario: Debugging a function that calls 3 other functions.
+
+  ┌─ Naive approach ─────────────────────────────────┐
+  │                                                    │
+  │  Load ENTIRE codebase into context (50k tokens)   │
+  │                                                    │
+  │  Attention cost: 50,000^2 = 2.5 BILLION ops       │
+  │  Signal-to-noise: ~0.1% (50 relevant lines /      │
+  │                          50,000 total lines)       │
+  │  Result: Slow, expensive, model gets confused      │
+  └────────────────────────────────────────────────────┘
+
+  ┌─ Context-engineered approach ────────────────────┐
+  │                                                    │
+  │  Load: target function + 3 callees + types (2k)   │
+  │                                                    │
+  │  Attention cost: 2,000^2 = 4 MILLION ops           │
+  │  Signal-to-noise: ~80% (mostly relevant code)      │
+  │  Result: Fast, cheap, model reasons clearly        │
+  │                                                    │
+  │  625x fewer attention operations                   │
+  │  800x better signal-to-noise ratio                 │
+  └────────────────────────────────────────────────────┘
+```
+
 ### The "Lost in the Middle" Effect
 
 [Liu et al. (2023)](https://arxiv.org/abs/2307.03172) demonstrated that when relevant information is placed in the middle of a long context, models showed **up to 30% accuracy drop** compared to when information was at the beginning or end. This held true across multiple model families.
@@ -216,6 +371,65 @@ graph TD
     R4 -->|"/clear"| P1
     P4 -->|"/clear"| I1
     I4 -->|"/clear"| V1
+```
+
+### Phase Details
+
+```
+  ┌─────────────────────────────────────────────────────────┐
+  │ 1. RESEARCH (/research)                                  │
+  │                                                          │
+  │    Input:  A question about the codebase                 │
+  │    Process:                                               │
+  │      - Parallel sub-agents explore different areas       │
+  │      - Architecture mapped via Mermaid diagrams          │
+  │      - Data flows traced end-to-end                      │
+  │    Output: Structured report with diagrams + file refs   │
+  │                                                          │
+  │    Context cost: LOW (sub-agents do the heavy lifting)   │
+  └─────────────────────────────────────────────────────────┘
+                            │
+                            ▼
+  ┌─────────────────────────────────────────────────────────┐
+  │ 2. PLAN (/plan)                                          │
+  │                                                          │
+  │    Input:  Task description + research findings          │
+  │    Process:                                               │
+  │      - Analyze affected areas and dependencies           │
+  │      - Present 2-3 design options with trade-offs        │
+  │      - Collaborate on approach before detailing          │
+  │    Output: Phased plan with success criteria             │
+  │                                                          │
+  │    Context cost: MEDIUM (reads research, writes plan)    │
+  └─────────────────────────────────────────────────────────┘
+                            │
+                            ▼
+  ┌─────────────────────────────────────────────────────────┐
+  │ 3. IMPLEMENT (/implement)                                │
+  │                                                          │
+  │    Input:  Approved plan document                        │
+  │    Process:                                               │
+  │      - Execute phase by phase                            │
+  │      - Verify after each phase                           │
+  │      - Pause for manual checks                           │
+  │    Output: Code changes + updated plan checkboxes        │
+  │                                                          │
+  │    Context cost: VARIES (plan is the compressed guide)   │
+  └─────────────────────────────────────────────────────────┘
+                            │
+                            ▼
+  ┌─────────────────────────────────────────────────────────┐
+  │ 4. VALIDATE (/validate)                                  │
+  │                                                          │
+  │    Input:  Plan + git diff of changes                    │
+  │    Process:                                               │
+  │      - Parallel verification of structure, tests, integ  │
+  │      - Run all automated success criteria                │
+  │      - Generate validation report                        │
+  │    Output: Pass/fail report with findings                │
+  │                                                          │
+  │    Context cost: LOW (parallel sub-agents verify)        │
+  └─────────────────────────────────────────────────────────┘
 ```
 
 ---
